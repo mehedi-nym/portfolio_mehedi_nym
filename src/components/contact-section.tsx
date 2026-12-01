@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Send, CheckCircle2, ArrowRight } from "lucide-react"; // Added icons
+import { Send, CheckCircle2, ArrowRight, Check, Copy } from "lucide-react";
 import { FadeIn } from "@/components/motion";
 import { SectionHeading } from "@/components/section-heading";
 import { submitContactMessage } from "@/lib/supabase-client";
 import type { ContactLink } from "@/lib/portfolio-data";
+import { isValidPhoneNumber } from "@/lib/phone-validation";
 import { AnimatePresence, motion } from "framer-motion"; // Added for smooth state switching
 
 type Props = {
@@ -16,6 +17,7 @@ export function ContactSection({ contactLinks }: Props) {
   const [form, setForm] = useState({
     name: "",
     email: "",
+    phone: "",
     subject: "",
     message: "",
   });
@@ -23,6 +25,17 @@ export function ContactSection({ contactLinks }: Props) {
   const [loading, setLoading] = useState(false);
   const [isSent, setIsSent] = useState(false); // Track completion state
   const [errorMsg, setErrorMsg] = useState("");
+  const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
+
+  const copyContact = async (item: ContactLink) => {
+    try {
+      await navigator.clipboard.writeText(item.value);
+      setCopiedLabel(item.label);
+      window.setTimeout(() => setCopiedLabel(null), 1800);
+    } catch {
+      setErrorMsg("Could not copy this contact detail.");
+    }
+  };
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -33,8 +46,13 @@ export function ContactSection({ contactLinks }: Props) {
   const handleSubmit = async () => {
     setErrorMsg("");
 
-    if (!form.name || !form.email || !form.message) {
+    if (!form.name || !form.email || !form.phone || !form.message) {
       setErrorMsg("Please fill in all required fields.");
+      return;
+    }
+
+    if (!isValidPhoneNumber(form.phone)) {
+      setErrorMsg("Please enter a valid phone number, including country code if needed.");
       return;
     }
 
@@ -46,7 +64,7 @@ export function ContactSection({ contactLinks }: Props) {
       setIsSent(true);
       
       // Reset form fields behind the scenes
-      setForm({ name: "", email: "", subject: "", message: "" });
+      setForm({ name: "", email: "", phone: "", subject: "", message: "" });
     } catch (err) {
       setErrorMsg("Something went wrong. Please try again.");
     } finally {
@@ -61,8 +79,8 @@ export function ContactSection({ contactLinks }: Props) {
         <div className="section-card p-8 sm:p-10">
           <SectionHeading
             eyebrow="Contact"
-            title="Let’s connect around product delivery, systems and travel-tech execution."
-            description="Available for collaboration, technical coordination roles, and conversations around systems."
+            title="Let's connect."
+            description="Open to collaboration and technical coordination opportunities."
           />
 
           <div className="mt-8 grid gap-4">
@@ -72,15 +90,53 @@ export function ContactSection({ contactLinks }: Props) {
                 href={item.href}
                 target={item.href.startsWith("http") ? "_blank" : undefined}
                 rel={item.href.startsWith("http") ? "noreferrer" : undefined}
-                className="rounded-[1.5rem] border border-line/80 bg-surface/80 p-5 hover:-translate-y-0.5 hover:border-accent/40 transition-all"
+                className="group rounded-[1.5rem] border border-line/80 bg-surface/80 p-4 transition-all hover:-translate-y-0.5 hover:border-accent/40 sm:p-5"
               >
-                <p className="text-xs uppercase tracking-[0.18em] text-muted">
-                  {item.label}
-                </p>
-                <p className="group relative mt-2 w-fit text-base font-semibold text-fg">
-                  {item.value}
-                  <span className="absolute bottom-0 left-0 h-[2px] w-0 bg-current transition-all duration-300 group-hover:w-full"></span>
-                </p>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-xs uppercase tracking-[0.18em] text-muted">
+                      {item.label}
+                    </p>
+                    <p className="mt-2 flex items-center gap-2 break-all text-base font-semibold text-fg">
+                      {item.value}
+                      <button
+                        type="button"
+                        aria-label={`Copy ${item.label}`}
+                        title={copiedLabel === item.label ? "Copied" : `Copy ${item.label}`}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          copyContact(item);
+                        }}
+                        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center text-muted transition-colors hover:text-accent ${
+                          copiedLabel === item.label ? "text-green-500" : ""
+                        }`}
+                      >
+                        <AnimatePresence mode="wait" initial={false}>
+                          {copiedLabel === item.label ? (
+                            <motion.span
+                              key="copied"
+                              initial={{ opacity: 0, scale: 0.5, rotate: -20 }}
+                              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                              exit={{ opacity: 0, scale: 0.5 }}
+                            >
+                              <Check size={15} />
+                            </motion.span>
+                          ) : (
+                            <motion.span
+                              key="copy"
+                              initial={{ opacity: 0, scale: 0.5 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.5 }}
+                            >
+                              <Copy size={15} />
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                      </button>
+                    </p>
+                  </div>
+                </div>
               </a>
             ))}
           </div>
@@ -137,6 +193,20 @@ export function ContactSection({ contactLinks }: Props) {
                         value={form.email}
                         onChange={handleChange}
                         placeholder="your@email.com"
+                        className="rounded-2xl border border-line bg-surface px-4 py-3 text-fg outline-none transition focus:border-accent"
+                      />
+                    </label>
+                    <label className="grid gap-2 text-sm text-muted sm:col-span-2">
+                      Phone
+                      <input
+                        type="tel"
+                        name="phone"
+                        required
+                        inputMode="tel"
+                        pattern="\+?[0-9\s().-]{7,20}"
+                        value={form.phone}
+                        onChange={handleChange}
+                        placeholder="Your phone number"
                         className="rounded-2xl border border-line bg-surface px-4 py-3 text-fg outline-none transition focus:border-accent"
                       />
                     </label>
