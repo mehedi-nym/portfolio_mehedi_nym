@@ -1,24 +1,16 @@
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
-
 export async function submitContactMessage(payload: {
   name: string;
   email: string;
+  phone?: string;
   subject?: string;
   message: string;
 }) {
-  const { error } = await supabase.from("contact_messages").insert([
-    {
-      name: payload.name,
-      email: payload.email,
-      subject: payload.subject || null,
-      message: payload.message,
-    },
-  ]);
+  const response = await fetch("/api/contact", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
 
-  if (error) throw error;
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(result?.error || "Could not send your message.");
 }
