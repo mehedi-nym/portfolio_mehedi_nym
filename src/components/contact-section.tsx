@@ -85,59 +85,57 @@ export function ContactSection({ contactLinks }: Props) {
 
           <div className="mt-8 grid gap-4">
             {contactLinks.map((item) => (
-              <a
+              <div
                 key={item.label}
-                href={item.href}
-                target={item.href.startsWith("http") ? "_blank" : undefined}
-                rel={item.href.startsWith("http") ? "noreferrer" : undefined}
-                className="group rounded-[1.5rem] border border-line/80 bg-surface/80 p-4 transition-all hover:-translate-y-0.5 hover:border-accent/40 sm:p-5"
+                className="group rounded-xl border border-line/80 bg-surface/80 p-4 transition-all hover:-translate-y-0.5 hover:border-accent/40 sm:p-5"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-xs uppercase tracking-[0.18em] text-muted">
-                      {item.label}
-                    </p>
-                    <p className="mt-2 flex items-center gap-2 break-all text-base font-semibold text-fg">
-                      {item.value}
-                      <button
-                        type="button"
-                        aria-label={`Copy ${item.label}`}
-                        title={copiedLabel === item.label ? "Copied" : `Copy ${item.label}`}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          copyContact(item);
-                        }}
-                        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center text-muted transition-colors hover:text-accent ${
-                          copiedLabel === item.label ? "text-green-500" : ""
-                        }`}
-                      >
-                        <AnimatePresence mode="wait" initial={false}>
-                          {copiedLabel === item.label ? (
-                            <motion.span
-                              key="copied"
-                              initial={{ opacity: 0, scale: 0.5, rotate: -20 }}
-                              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                              exit={{ opacity: 0, scale: 0.5 }}
-                            >
-                              <Check size={15} />
-                            </motion.span>
-                          ) : (
-                            <motion.span
-                              key="copy"
-                              initial={{ opacity: 0, scale: 0.5 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              exit={{ opacity: 0, scale: 0.5 }}
-                            >
-                              <Copy size={15} />
-                            </motion.span>
-                          )}
-                        </AnimatePresence>
-                      </button>
-                    </p>
+                    <a
+                      href={item.href}
+                      target={item.href.startsWith("http") ? "_blank" : undefined}
+                      rel={item.href.startsWith("http") ? "noreferrer" : undefined}
+                      className="block"
+                    >
+                      <p className="text-xs uppercase tracking-[0.18em] text-muted">{item.label}</p>
+                      <p className="mt-2 break-all text-base font-semibold text-fg">{item.value}</p>
+                    </a>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Copy ${item.label}`}
+                      title={copiedLabel === item.label ? "Copied" : `Copy ${item.label}`}
+                      onClick={() => copyContact(item)}
+                      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center text-muted transition-colors hover:text-accent ${
+                        copiedLabel === item.label ? "text-green-500" : ""
+                      }`}
+                    >
+                      <AnimatePresence mode="wait" initial={false}>
+                        {copiedLabel === item.label ? (
+                          <motion.span
+                            key="copied"
+                            initial={{ opacity: 0, scale: 0.5, rotate: -20 }}
+                            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                            exit={{ opacity: 0, scale: 0.5 }}
+                          >
+                            <Check size={15} />
+                          </motion.span>
+                        ) : (
+                          <motion.span
+                            key="copy"
+                            initial={{ opacity: 0, scale: 0.5 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.5 }}
+                          >
+                            <Copy size={15} />
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </button>
                   </div>
                 </div>
-              </a>
+              </div>
             ))}
           </div>
         </div>

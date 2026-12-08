@@ -107,9 +107,9 @@ export function ProjectsSection({ projects, projectFilters }: Props) {
                   <Link
                     href={`/projects/${projectSlug(project.title)}`}
                     onClick={() => setLoadingProject(project.title)}
-                    className="rounded-full border border-line bg-surface px-5 py-3 text-sm font-semibold text-fg hover:-translate-y-0.5 hover:border-accent/40 hover:text-accent"
+                    className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white hover:-translate-y-0.5 hover:bg-accent dark:bg-white dark:text-ink"
                   >
-                    Case study
+                    View case study
                   </Link>
                   {project.liveUrl ? (
                     <a

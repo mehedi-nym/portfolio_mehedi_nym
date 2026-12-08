@@ -8,9 +8,9 @@ type Props = {
 
 export function HeroSection({ heroMetrics }: Props) {
   return (
-    <section id="top" className="section-shell pt-12 sm:pt-16">
-      <div className="section-card overflow-hidden px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
-        <div className="grid gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+    <section id="top" className="section-shell pt-16 sm:pt-24">
+      <div className="border-b border-line/80 pb-16 sm:pb-24">
+        <div className="grid gap-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
           <FadeIn className="max-w-3xl">
             <span className="eyebrow">Dhaka, Bangladesh</span>
             <h1 className="mt-6 font-[family-name:var(--font-display)] text-5xl leading-[0.96] text-fg sm:text-6xl lg:text-7xl">
@@ -41,8 +41,8 @@ export function HeroSection({ heroMetrics }: Props) {
             </div>
           </FadeIn>
 
-          <FadeIn delay={0.08} className="grid gap-4">
-            <div className="rounded-[1.75rem] border border-line/80 bg-sand/80 p-6 dark:bg-white/5">
+          <FadeIn delay={0.08} className="grid gap-8 lg:border-l lg:border-line/80 lg:pl-10">
+            <div className="border-l-2 border-accent pl-5">
               <div className="flex items-center gap-2 text-sm uppercase tracking-[0.18em] text-muted">
                 <MapPin size={14} />
                 Based in Dhaka
@@ -52,11 +52,11 @@ export function HeroSection({ heroMetrics }: Props) {
                 real-world delivery systems.
               </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-3 lg:grid-cols-1">
               {heroMetrics.map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-[1.5rem] border border-line/80 bg-surface/80 p-5"
+                  className="border-t border-line/80 pt-4"
                 >
                   <p className="text-xs uppercase tracking-[0.18em] text-muted">
                     {item.label}
