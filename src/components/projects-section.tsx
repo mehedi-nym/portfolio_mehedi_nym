@@ -32,8 +32,8 @@ export function ProjectsSection({ projects, projectFilters }: Props) {
       <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <SectionHeading
           eyebrow="Projects"
-          title="Systems built around real operations, admin control, and measurable workflow clarity."
-          description="From ecommerce and HR tooling to dynamic CMS platforms and a flagship travel OTA, each project is framed around functionality, control, and execution quality."
+          title="Selected systems and products."
+          description="Travel platforms, CMS products, ecommerce systems, and AI-enabled workflows built for real operations."
         />
         <FadeIn className="flex flex-wrap gap-3">
           {projectFilters.map((item) => (
@@ -61,7 +61,7 @@ export function ProjectsSection({ projects, projectFilters }: Props) {
           <FadeIn
             key={project.title}
             delay={index * 0.04}
-            className={`group section-card h-full overflow-hidden p-5 sm:p-6 ${
+            className={`group section-card h-full overflow-hidden p-4 sm:p-5 ${
               project.featured ? "lg:col-span-2" : "min-h-[520px]"
             }`}
           >
@@ -75,6 +75,7 @@ export function ProjectsSection({ projects, projectFilters }: Props) {
                     <span className="rounded-full border border-accent/20 bg-accent/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
                       {project.category}
                     </span>
+                    <span className="text-xs font-semibold tabular-nums text-muted">{String(index + 1).padStart(2, "0")}</span>
                     {project.featured ? (
                       <span className="rounded-full border border-coral/20 bg-coral/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-coral">
                         Featured system
@@ -85,15 +86,8 @@ export function ProjectsSection({ projects, projectFilters }: Props) {
                     {project.title}
                   </h3>
                   <p className="mt-4 line-clamp-3 text-base leading-8 text-muted">{project.summary}</p>
-                  <Link
-                    href={`/projects/${projectSlug(project.title)}`}
-                    onClick={() => setLoadingProject(project.title)}
-                    className="mt-3 inline-flex text-sm font-semibold text-accent hover:text-fg"
-                  >
-                    See more
-                  </Link>
                   <div className="mt-6 flex flex-wrap gap-3">
-                    {project.tech.map((item) => (
+                    {project.tech.slice(0, 4).map((item) => (
                       <span
                         key={item}
                         className="rounded-full border border-line/80 bg-surface px-3 py-2 text-xs font-medium uppercase tracking-[0.08em] text-muted"
@@ -101,6 +95,7 @@ export function ProjectsSection({ projects, projectFilters }: Props) {
                         {item}
                       </span>
                     ))}
+                    {project.tech.length > 4 ? <span className="px-1 py-2 text-xs font-semibold text-muted">+{project.tech.length - 4}</span> : null}
                   </div>
                 </div>
                 <div className="mt-8 flex flex-col items-start gap-3">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { X, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
 type Props = {
   label: string;
@@ -32,66 +32,33 @@ export function ProjectVisual({ label, images = [], featured = false }: Props) {
 
   // Logic for the "+ more" indicator
   const displayImages = images.slice(0, 9);
-  const remainingCount = images.length - 9;
 
   return (
     <>
-      <div
-        className={cn(
-          "group relative overflow-hidden rounded-[1.75rem] border border-white/20 text-white transition-all duration-500 hover:scale-[1.02]",
-          featured ? "min-h-[260px]" : "min-h-[220px]"
+      <div className={cn("group relative overflow-hidden rounded-xl border border-line/80 bg-ink text-white", featured ? "aspect-[16/10]" : "aspect-[4/3]")}>
+        {images[0] ? (
+          <img src={images[0]} alt={label} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+        ) : (
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,#0f172a,#0f766e_50%,#f97316)]" />
         )}
-      >
-        {/* BACKGROUND GRADIENT */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,#0f172a,#0f766e_50%,#f97316)]" />
-
-        {/* DARK OVERLAY */}
-        <div className="absolute inset-0 bg-black/30 opacity-80 group-hover:opacity-60 transition duration-500" />
-
-        {/* CONTENT */}
-        <div className="relative flex h-full flex-col justify-between p-6">
-          {images.length > 0 ? (
-            <div className="grid grid-cols-3 gap-3">
-              {displayImages.map((img, i) => (
-                <div
-                  key={i}
-                  onClick={() => openGallery(i)}
-                  className="group/thumb relative cursor-pointer overflow-hidden rounded-xl border border-white/20 bg-white/5 backdrop-blur-md transition-all hover:border-white/50"
-                >
-                  <img
-                    src={img}
-                    alt={`preview-${i}`}
-                    className="h-20 w-full object-cover transition-transform duration-500 group-hover/thumb:scale-110"
-                  />
-                  
-                  {/* HOVER OVERLAY WITH ICON */}
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity duration-300 group-hover/thumb:opacity-100">
-                    {/* If it's the last slot and there are more images, show the count instead of the icon */}
-                    {i === 8 && remainingCount > 0 ? (
-                      <span className="text-sm font-bold text-white">+{remainingCount}</span>
-                    ) : (
-                      <Maximize2 className="h-5 w-5 text-white" />
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-3 opacity-70">
-              {[1, 2, 3].map((_, i) => (
-                <div key={i} className="rounded-xl border border-white/15 bg-white/10 p-3">
-                  <div className="h-2 w-10 rounded-full bg-white/70" />
-                  <div className="mt-3 h-10 rounded-lg bg-white/10" />
-                </div>
-              ))}
-            </div>
-          )}
-
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/10" />
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-6">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-white/60">System preview</p>
             <p className="mt-2 text-xl font-semibold leading-tight sm:text-2xl">{label}</p>
           </div>
+          {images.length ? <span className="rounded-full bg-black/50 px-3 py-1.5 text-xs font-semibold text-white/80 backdrop-blur">{images.length} {images.length === 1 ? "view" : "views"}</span> : null}
         </div>
+        {images.length > 1 ? (
+          <div className="absolute left-5 right-5 top-5 flex gap-2 overflow-hidden sm:left-6 sm:right-6 sm:top-6">
+            {displayImages.slice(1, 5).map((img, i) => (
+              <button key={img} type="button" onClick={() => openGallery(i + 1)} className="h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-white/30 bg-black/30 opacity-80 transition hover:opacity-100 sm:h-14 sm:w-20">
+                <img src={img} alt={`${label} preview ${i + 2}`} className="h-full w-full object-cover" />
+              </button>
+            ))}
+            {images.length > 5 ? <span className="self-center rounded-full bg-black/50 px-2.5 py-1 text-xs text-white/80">+{images.length - 5}</span> : null}
+          </div>
+        ) : null}
       </div>
 
       {/* FULLSCREEN GALLERY POPUP */}
