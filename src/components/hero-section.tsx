@@ -38,6 +38,12 @@ export function HeroSection({ heroMetrics }: Props) {
                 Contact Me
                 <Mail size={16} />
               </a>
+              <a
+                href="/cv"
+                className="inline-flex items-center justify-center gap-2 px-2 py-4 text-sm font-semibold text-accent hover:text-fg"
+              >
+                View CV
+              </a>
             </div>
           </FadeIn>
 

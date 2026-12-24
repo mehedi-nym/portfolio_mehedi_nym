@@ -18,6 +18,7 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const PROJECT_IMAGE_BUCKET = process.env.SUPABASE_PROJECT_IMAGE_BUCKET || "project-images";
+const CV_BUCKET = process.env.SUPABASE_CV_BUCKET || "cv-files";
 
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && (SUPABASE_ANON_KEY || SUPABASE_SERVICE_ROLE_KEY));
 
@@ -63,6 +64,7 @@ type DbSetting = {
   href: string | null;
   order_no: number | null;
   is_visible: boolean | null;
+  created_at?: string | null;
 };
 
 type DbContact = {
@@ -422,6 +424,63 @@ export async function adminUpsert<T>(table: string, payload: T, conflictColumn: 
 
 export async function adminDeleteAll(table: string) {
   return request<unknown[]>(table, "?id=not.is.null", { method: "DELETE" }, true);
+}
+
+export async function getCvDocument() {
+  if (!isSupabaseConfigured) return null;
+
+  try {
+    const rows = await request<DbSetting[]>(
+      "settings",
+      "?select=*&type=eq.cv&is_visible=eq.true&order=created_at.desc&limit=1"
+    );
+    const row = rows[0];
+    return row?.value
+      ? { url: row.value, label: row.label || "CV", updatedAt: row.created_at || null }
+      : null;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+export async function uploadCv(file: File) {
+  if (!SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured.");
+  }
+
+  const objectPath = `current-cv-${Date.now()}.pdf`;
+  const response = await fetch(storageUrl(`object/${CV_BUCKET}/${objectPath}`), {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/pdf",
+      "x-upsert": "true",
+    },
+    body: file,
+  });
+
+  if (!response.ok) {
+    throw new Error(`CV upload failed: ${response.status} ${await response.text()}`);
+  }
+
+  return storageUrl(`object/public/${CV_BUCKET}/${objectPath}`);
+}
+
+export async function deleteStorageObjectFromPublicUrl(publicUrl: string) {
+  if (!SUPABASE_SERVICE_ROLE_KEY || !SUPABASE_URL) return;
+  const marker = `/storage/v1/object/public/${CV_BUCKET}/`;
+  const index = publicUrl.indexOf(marker);
+  if (index === -1) return;
+  const objectPath = publicUrl.slice(index + marker.length);
+  await fetch(storageUrl(`object/${CV_BUCKET}/${objectPath}`), {
+    method: "DELETE",
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+    },
+  });
 }
 
 export async function uploadProjectImage(file: File, projectId: string) {

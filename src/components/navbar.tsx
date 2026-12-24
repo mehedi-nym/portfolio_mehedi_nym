@@ -44,6 +44,7 @@ export function Navbar({ navItems }: Props) {
               {item.label}
             </a>
           ))}
+          <a href="/cv" className="text-sm font-semibold text-accent hover:text-fg">CV</a>
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
@@ -84,6 +85,7 @@ export function Navbar({ navItems }: Props) {
                 {item.label}
               </a>
             ))}
+            <a href="/cv" onClick={() => setOpen(false)} className="rounded-2xl px-4 py-3 text-sm font-semibold text-accent hover:bg-accent/5">CV</a>
           </div>
         </div>
       ) : null}

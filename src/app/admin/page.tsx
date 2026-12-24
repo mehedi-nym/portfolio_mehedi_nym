@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AdminListEditor } from "@/components/admin-list-editor";
-import { adminSelect, getPortfolioData } from "@/lib/supabase-portfolio";
+import { adminSelect, getCvDocument, getPortfolioData } from "@/lib/supabase-portfolio";
 import {
   deleteAdditionalProject,
   deleteContact,
@@ -14,6 +14,7 @@ import {
   logoutAdmin,
   saveAdditionalProject,
   saveContact,
+  saveCv,
   saveExperience,
   saveFlagshipPoint,
   saveProject,
@@ -222,9 +223,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     );
   }
 
-  const [portfolio, settings] = await Promise.all([
+  const [portfolio, settings, cv] = await Promise.all([
     getPortfolioData({ includeHidden: true, service: true }),
     adminSelect<SettingRow>("settings", "?select=*&order=type.asc,order_no.asc,created_at.asc"),
+    getCvDocument(),
   ]);
 
   return (
@@ -284,6 +286,23 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 >
                   Save All Static Data
                 </button>
+              </form>
+            </div>
+          </section>
+
+          <section className="section-card p-6">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Public CV</p>
+                <h2 className="mt-1 text-2xl font-semibold text-fg">Upload your latest CV</h2>
+                <p className="mt-2 text-sm leading-6 text-muted">
+                  PDF only, maximum 10 MB. The previous CV is removed when you upload a new one.
+                </p>
+                {cv ? <p className="mt-2 text-sm text-muted">Current file: <span className="font-semibold text-fg">{cv.label}</span></p> : null}
+              </div>
+              <form action={saveCv} encType="multipart/form-data" className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <input name="cv_file" type="file" accept="application/pdf,.pdf" required className="rounded-xl border border-dashed border-line bg-bg px-3 py-3 text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white dark:file:bg-white dark:file:text-ink" />
+                <SaveButton label="Upload CV" />
               </form>
             </div>
           </section>

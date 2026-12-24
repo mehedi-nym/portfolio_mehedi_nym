@@ -9,8 +9,11 @@ import {
   adminDeleteAll,
   adminDeleteWhere,
   adminInsert,
+  adminSelect,
   adminUpsert,
   adminUpdate,
+  deleteStorageObjectFromPublicUrl,
+  uploadCv,
   uploadProjectImage,
 } from "@/lib/supabase-portfolio";
 
@@ -73,6 +76,7 @@ async function assertAdmin() {
 function refreshAdmin() {
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/cv");
 }
 
 export async function loginAdmin(formData: FormData) {
@@ -98,6 +102,37 @@ export async function logoutAdmin() {
   const store = await cookies();
   store.delete(ADMIN_COOKIE);
   redirect("/admin");
+}
+
+export async function saveCv(formData: FormData) {
+  await assertAdmin();
+  const file = files(formData, "cv_file")[0];
+
+  if (!file || file.type !== "application/pdf") {
+    throw new Error("Please upload a PDF CV.");
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error("CV must be under 10 MB.");
+  }
+
+  const existing = await adminSelect<{ id: string; value: string | null }>(
+    "settings",
+    "?select=id,value&type=eq.cv&order=created_at.desc"
+  );
+  const url = await uploadCv(file);
+  await Promise.all(existing.map((row) => row.value ? deleteStorageObjectFromPublicUrl(row.value) : Promise.resolve()));
+  await Promise.all(existing.map((row) => adminDelete("settings", row.id)));
+  await adminInsert("settings", {
+    type: "cv",
+    label: file.name,
+    value: url,
+    href: url,
+    order_no: 0,
+    is_visible: true,
+  });
+
+  refreshAdmin();
 }
 
 export async function seedStaticPortfolioData() {
