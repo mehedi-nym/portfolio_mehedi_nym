@@ -16,7 +16,7 @@ export function Navbar({ navItems }: Props) {
   return (
     <header className="sticky top-0 z-50 border-b border-line/70 bg-bg/75 backdrop-blur-xl">
       <div className="section-shell flex h-20 items-center justify-between">
-        <a href="#top" className="group flex items-center gap-5">
+        <a href="/#top" className="group flex items-center gap-5">
           {/* DIGITAL SIGNATURE LOGO */}
           <div className="relative">
             <Image
