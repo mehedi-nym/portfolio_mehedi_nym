@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Send, CheckCircle2, ArrowRight, Check, Copy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Script from "next/script";
+import { Send, CheckCircle2, ArrowRight, Check, Copy, LoaderCircle } from "lucide-react";
 import { FadeIn } from "@/components/motion";
 import { SectionHeading } from "@/components/section-heading";
 import { submitContactMessage } from "@/lib/supabase-client";
@@ -9,9 +10,42 @@ import type { ContactLink } from "@/lib/portfolio-data";
 import { isValidPhoneNumber } from "@/lib/phone-validation";
 import { AnimatePresence, motion } from "framer-motion"; // Added for smooth state switching
 
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        element: HTMLElement,
+        options: {
+          sitekey: string;
+          theme?: "light" | "dark";
+          callback?: (token: string) => void;
+          "expired-callback"?: () => void;
+          "error-callback"?: () => void;
+        }
+      ) => unknown;
+      reset: (widgetId?: unknown) => void;
+    };
+  }
+}
+
 type Props = {
   contactLinks: ContactLink[];
 };
+
+const subjectOptions = [
+  "Project & Technical Management",
+  "Software Development",
+  "Ecommerce Development & Support",
+  "Travel Tech / OTA Systems",
+  "CRM, CMS & Business Automation",
+  "AI Automation & Intelligent Workflows",
+];
+
+const sendingMessages = [
+  "Validating your message for safety",
+  "Sending your inquiry securely",
+  "Almost there, hold tight",
+];
 
 export function ContactSection({ contactLinks }: Props) {
   const [form, setForm] = useState({
@@ -26,6 +60,42 @@ export function ContactSection({ contactLinks }: Props) {
   const [isSent, setIsSent] = useState(false); // Track completion state
   const [errorMsg, setErrorMsg] = useState("");
   const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
+  const [subjectMode, setSubjectMode] = useState(subjectOptions[0]);
+  const [includeMessage, setIncludeMessage] = useState(false);
+  const [sendingMessage, setSendingMessage] = useState(sendingMessages[0]);
+  const [needsCaptcha, setNeedsCaptcha] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [turnstileReady, setTurnstileReady] = useState(false);
+  const captchaRef = useRef<HTMLDivElement>(null);
+  const captchaWidgetId = useRef<unknown>(null);
+
+  useEffect(() => {
+    if (!loading) {
+      setSendingMessage(sendingMessages[0]);
+      return;
+    }
+
+    let messageIndex = 0;
+    const interval = window.setInterval(() => {
+      messageIndex = (messageIndex + 1) % sendingMessages.length;
+      setSendingMessage(sendingMessages[messageIndex]);
+    }, 2500);
+
+    return () => window.clearInterval(interval);
+  }, [loading]);
+
+  useEffect(() => {
+    if (!needsCaptcha || !turnstileReady || !captchaRef.current || !window.turnstile) return;
+
+    captchaRef.current.innerHTML = "";
+    captchaWidgetId.current = window.turnstile.render(captchaRef.current, {
+      sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "",
+      theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
+      callback: (token: string) => setCaptchaToken(token),
+      "expired-callback": () => setCaptchaToken(""),
+      "error-callback": () => setCaptchaToken(""),
+    });
+  }, [needsCaptcha, turnstileReady]);
 
   const copyContact = async (item: ContactLink) => {
     try {
@@ -46,8 +116,8 @@ export function ContactSection({ contactLinks }: Props) {
   const handleSubmit = async () => {
     setErrorMsg("");
 
-    if (!form.name || !form.email || !form.phone || !form.message) {
-      setErrorMsg("Please fill in all required fields.");
+    if (!form.name || !form.email || !form.phone) {
+      setErrorMsg("Please fill in your name, email, and phone number.");
       return;
     }
 
@@ -56,17 +126,33 @@ export function ContactSection({ contactLinks }: Props) {
       return;
     }
 
+    if (needsCaptcha && !captchaToken) {
+      setErrorMsg("Please complete the safety check before submitting again.");
+      return;
+    }
+
     try {
       setLoading(true);
-      await submitContactMessage({ ...form });
+      await submitContactMessage({ ...form, subject: subjectMode === "custom" ? form.subject : subjectMode, message: includeMessage ? form.message : "", turnstileToken: captchaToken });
 
       // Trigger the "Success" state
       setIsSent(true);
       
       // Reset form fields behind the scenes
       setForm({ name: "", email: "", phone: "", subject: "", message: "" });
+      setSubjectMode(subjectOptions[0]);
+      setIncludeMessage(false);
+      setCaptchaToken("");
+      if (captchaWidgetId.current !== null) {
+        window.turnstile?.reset(captchaWidgetId.current);
+      }
     } catch (err) {
-      setErrorMsg("Something went wrong. Please try again.");
+      if (err instanceof Error && err.message === "captcha_required") {
+        setNeedsCaptcha(true);
+        setErrorMsg("Please complete the safety check before submitting again.");
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -82,6 +168,14 @@ export function ContactSection({ contactLinks }: Props) {
             title="Let's connect."
             description="Open to collaboration and technical coordination opportunities."
           />
+
+          <a
+            href="/cv"
+            className="mt-6 inline-flex items-center text-sm font-semibold text-accent hover:text-fg"
+          >
+            View my CV
+            <ArrowRight size={15} className="ml-2" />
+          </a>
 
           <div className="mt-8 grid gap-4">
             {contactLinks.map((item) => (
@@ -164,12 +258,13 @@ export function ContactSection({ contactLinks }: Props) {
                 </div>
 
                 <form
-                  className="mt-8 grid gap-4"
+                  className={`relative mt-8 grid gap-4 transition-opacity ${loading ? "pointer-events-none opacity-60" : ""}`}
                   onSubmit={(e) => {
                     e.preventDefault();
                     handleSubmit();
                   }}
                 >
+                  <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onLoad={() => setTurnstileReady(true)} />
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="grid gap-2 text-sm text-muted">
                       Name
@@ -211,28 +306,56 @@ export function ContactSection({ contactLinks }: Props) {
                   </div>
 
                   <label className="grid gap-2 text-sm text-muted">
-                    Subject
-                    <input
-                      type="text"
-                      name="subject"
-                      value={form.subject}
-                      onChange={handleChange}
-                      placeholder="Project, role, or collaboration topic"
+                    What is this about?
+                    <select
+                      value={subjectMode}
+                      onChange={(event) => setSubjectMode(event.target.value)}
                       className="rounded-2xl border border-line bg-surface px-4 py-3 text-fg outline-none transition focus:border-accent"
+                    >
+                      {subjectOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                      <option value="custom">Write my own subject</option>
+                    </select>
+                  </label>
+
+                  {subjectMode === "custom" ? (
+                    <label className="grid gap-2 text-sm text-muted">
+                      Your subject
+                      <input
+                        type="text"
+                        name="subject"
+                        value={form.subject}
+                        onChange={handleChange}
+                        placeholder="Project, role, or collaboration topic"
+                        className="rounded-2xl border border-line bg-surface px-4 py-3 text-fg outline-none transition focus:border-accent"
+                      />
+                    </label>
+                  ) : null}
+
+                  <label className="flex items-center justify-between gap-4 rounded-xl border border-line/80 bg-surface/60 px-4 py-3 text-sm text-muted">
+                    <span>Add a message</span>
+                    <input
+                      type="checkbox"
+                      checked={includeMessage}
+                      onChange={(event) => setIncludeMessage(event.target.checked)}
+                      className="h-5 w-5 accent-teal-700"
                     />
                   </label>
 
-                  <label className="grid gap-2 text-sm text-muted">
-                    Message
-                    <textarea
-                      rows={6}
-                      name="message"
-                      value={form.message}
-                      onChange={handleChange}
-                      placeholder="Share a quick overview..."
-                      className="rounded-[1.5rem] border border-line bg-surface px-4 py-3 text-fg outline-none transition focus:border-accent"
-                    />
-                  </label>
+                  {includeMessage ? (
+                    <label className="grid gap-2 text-sm text-muted">
+                      Message
+                      <textarea
+                        rows={6}
+                        name="message"
+                        value={form.message}
+                        onChange={handleChange}
+                        placeholder="Share a quick overview..."
+                        className="rounded-[1.5rem] border border-line bg-surface px-4 py-3 text-fg outline-none transition focus:border-accent"
+                      />
+                    </label>
+                  ) : null}
+
+                  {needsCaptcha ? <div ref={captchaRef} className="min-h-[65px]" /> : null}
 
                   {errorMsg && (
                     <motion.p 
@@ -247,10 +370,18 @@ export function ContactSection({ contactLinks }: Props) {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="mt-2 inline-flex w-full items-center justify-center rounded-full bg-ink px-6 py-4 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-accent disabled:opacity-60 dark:bg-white dark:text-ink"
+                    className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-6 py-4 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-accent disabled:cursor-wait disabled:opacity-100 dark:bg-white dark:text-ink"
                   >
+                    {loading ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}
                     {loading ? "Transmitting..." : "Send Inquiry"}
                   </button>
+                  {loading ? (
+                    <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-bg/30 backdrop-blur-[2px]">
+                      <div className="inline-flex items-center gap-3 rounded-full border border-accent/20 bg-card px-5 py-3 text-sm font-semibold text-accent shadow-soft">
+                        <LoaderCircle size={17} className="animate-spin" /> {sendingMessage}
+                      </div>
+                    </div>
+                  ) : null}
                 </form>
               </motion.div>
             ) : (

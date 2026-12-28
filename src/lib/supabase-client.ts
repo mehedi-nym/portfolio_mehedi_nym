@@ -2,6 +2,7 @@ export async function submitContactMessage(payload: {
   name: string;
   email: string;
   phone?: string;
+  turnstileToken?: string;
   subject?: string;
   message: string;
 }) {
