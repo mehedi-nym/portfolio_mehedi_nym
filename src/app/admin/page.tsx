@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AdminListEditor } from "@/components/admin-list-editor";
+import { AdminSubmitButton } from "@/components/admin-submit-button";
+import { AdminActionForm } from "@/components/admin-action-form";
 import { adminSelect, getCvDocument, getPortfolioData } from "@/lib/supabase-portfolio";
 import {
   deleteAdditionalProject,
@@ -49,26 +51,12 @@ async function hasAdminAccess() {
   return Boolean(password && store.get("portfolio_admin")?.value === password);
 }
 
-function SaveButton({ label = "Save" }: { label?: string }) {
-  return (
-    <button
-      type="submit"
-      className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent dark:bg-white dark:text-ink"
-    >
-      {label}
-    </button>
-  );
+function SaveButton({ label = "Save changes" }: { label?: string }) {
+  return <AdminSubmitButton label={label} pendingLabel="Saving..." className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent dark:bg-white dark:text-ink" />;
 }
 
 function DeleteButton() {
-  return (
-    <button
-      type="submit"
-      className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
-    >
-      Delete
-    </button>
-  );
+  return <AdminSubmitButton label="Delete" pendingLabel="Deleting..." className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10" />;
 }
 
 function Visibility({ visible = true }: { visible?: boolean | null }) {
@@ -129,7 +117,7 @@ function EditPanel({
             <h3 className="mt-1 text-lg font-semibold text-fg">{title}</h3>
           </div>
           <span className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-muted">
-            Edit
+            Open editor
           </span>
         </div>
       </summary>
@@ -238,7 +226,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               <span className="eyebrow">Private editor</span>
               <h1 className="mt-5 text-4xl font-semibold">Portfolio Admin</h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-                Add new content from the top of each section. Existing entries stay collapsed until you want to edit them.
+                Open an entry to edit it, then click “Save changes.” The button shows when saving, and a green message confirms when your update is live.
               </p>
             </div>
             <form action={logoutAdmin}>
@@ -279,14 +267,14 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                   Use this before editing. It replaces current portfolio rows in Supabase with the data from `src/lib/portfolio-data.ts`, including projects, skills, experience, contacts, and image URLs.
                 </p>
               </div>
-              <form action={seedStaticPortfolioData}>
+              <AdminActionForm action={seedStaticPortfolioData}>
                 <button
                   type="submit"
                   className="rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white hover:bg-ink"
                 >
-                  Save All Static Data
+                  Save all data
                 </button>
-              </form>
+              </AdminActionForm>
             </div>
           </section>
 
@@ -300,10 +288,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 </p>
                 {cv ? <p className="mt-2 text-sm text-muted">Current file: <span className="font-semibold text-fg">{cv.label}</span></p> : null}
               </div>
-              <form action={saveCv} encType="multipart/form-data" className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <AdminActionForm action={saveCv} encType="multipart/form-data" className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <input name="cv_file" type="file" accept="application/pdf,.pdf" required className="rounded-xl border border-dashed border-line bg-bg px-3 py-3 text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white dark:file:bg-white dark:file:text-ink" />
                 <SaveButton label="Upload CV" />
-              </form>
+              </AdminActionForm>
             </div>
           </section>
 
@@ -319,7 +307,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 title={project.title}
                 eyebrow={`${project.category}${project.featured ? " / Featured" : ""}`}
               >
-                <form action={saveProject} encType="multipart/form-data" className="grid gap-4">
+                <AdminActionForm action={saveProject} encType="multipart/form-data" className="grid gap-4">
                   <input type="hidden" name="id" defaultValue={project.id} />
                   <div className="grid gap-4 lg:grid-cols-3">
                     <label className={labelClass}>Title<input name="title" defaultValue={project.title} className={inputClass} /></label>
@@ -346,8 +334,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                     <div className="flex gap-5"><Visibility visible={project.isVisible} /><label className="inline-flex items-center gap-2 text-sm text-muted"><input name="featured" type="checkbox" defaultChecked={project.featured} className="h-4 w-4 accent-teal-700" />Featured</label></div>
                     <SaveButton />
                   </div>
-                </form>
-                <form action={deleteProject} className="mt-3"><input type="hidden" name="id" defaultValue={project.id} /><DeleteButton /></form>
+                </AdminActionForm>
+                <AdminActionForm action={deleteProject} className="mt-3"><input type="hidden" name="id" defaultValue={project.id} /><DeleteButton /></AdminActionForm>
               </EditPanel>
             ))}
           </SectionShell>
@@ -355,7 +343,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           <SectionShell id="experience-admin" title="Experience">
             {portfolio.experiences.map((item) => (
               <FormCard key={item.id || item.company}>
-                <form action={saveExperience} className="grid gap-4">
+                <AdminActionForm action={saveExperience} className="grid gap-4">
                   <input type="hidden" name="id" defaultValue={item.id} />
                   <div className="grid gap-4 lg:grid-cols-4">
                     <label className={labelClass}>Company<input name="company" defaultValue={item.company} className={inputClass} /></label>
@@ -366,8 +354,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                   <label className={labelClass}>Focus<textarea name="focus" defaultValue={item.focus} className={textareaClass} /></label>
                   <AdminListEditor name="bullets" label="Experience bullets" items={item.bullets} />
                   <div className="flex items-center justify-between"><Visibility visible={item.isVisible} /><SaveButton /></div>
-                </form>
-                <form action={deleteExperience} className="mt-3"><input type="hidden" name="id" defaultValue={item.id} /><DeleteButton /></form>
+                </AdminActionForm>
+                <AdminActionForm action={deleteExperience} className="mt-3"><input type="hidden" name="id" defaultValue={item.id} /><DeleteButton /></AdminActionForm>
               </FormCard>
             ))}
             <ExperienceCreateForm />
@@ -376,7 +364,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           <SectionShell id="skills-admin" title="Skills">
             {portfolio.skillGroups.map((group) => (
               <FormCard key={group.id || group.title}>
-                <form action={saveSkillGroup} className="grid gap-4">
+                <AdminActionForm action={saveSkillGroup} className="grid gap-4">
                   <input type="hidden" name="id" defaultValue={group.id} />
                   <div className="grid gap-4 lg:grid-cols-[1fr_160px]">
                     <label className={labelClass}>Title<input name="title" defaultValue={group.title} className={inputClass} /></label>
@@ -384,8 +372,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                   </div>
                   <AdminListEditor name="skills" label="Skills" items={group.items} />
                   <div className="flex items-center justify-between"><Visibility visible={group.isVisible} /><SaveButton /></div>
-                </form>
-                <form action={deleteSkillGroup} className="mt-3"><input type="hidden" name="id" defaultValue={group.id} /><DeleteButton /></form>
+                </AdminActionForm>
+                <AdminActionForm action={deleteSkillGroup} className="mt-3"><input type="hidden" name="id" defaultValue={group.id} /><DeleteButton /></AdminActionForm>
               </FormCard>
             ))}
             <SkillCreateForm />
@@ -401,7 +389,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 function ProjectCreateForm({ nextOrder }: { nextOrder: number }) {
   return (
     <div className="rounded-2xl border border-accent/30 bg-accent/5 p-5">
-      <form action={saveProject} encType="multipart/form-data" className="grid gap-4">
+      <AdminActionForm action={saveProject} encType="multipart/form-data" className="grid gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">New project</p>
           <h3 className="mt-1 text-xl font-semibold">Add another portfolio project</h3>
@@ -428,7 +416,7 @@ function ProjectCreateForm({ nextOrder }: { nextOrder: number }) {
           <AdminListEditor name="highlights" label="Highlights" />
         </div>
         <div className="flex items-center justify-between"><Visibility /><SaveButton label="Add project" /></div>
-      </form>
+      </AdminActionForm>
     </div>
   );
 }
@@ -436,7 +424,7 @@ function ProjectCreateForm({ nextOrder }: { nextOrder: number }) {
 function ExperienceCreateForm() {
   return (
     <FormCard>
-      <form action={saveExperience} className="grid gap-4">
+    <AdminActionForm action={saveExperience} className="grid gap-4">
         <h3 className="text-lg font-semibold">Add experience</h3>
         <div className="grid gap-4 lg:grid-cols-4">
           <label className={labelClass}>Company<input name="company" className={inputClass} /></label>
@@ -447,7 +435,7 @@ function ExperienceCreateForm() {
         <label className={labelClass}>Focus<textarea name="focus" className={textareaClass} /></label>
         <AdminListEditor name="bullets" label="Experience bullets" />
         <div className="flex items-center justify-between"><Visibility /><SaveButton label="Add experience" /></div>
-      </form>
+    </AdminActionForm>
     </FormCard>
   );
 }
@@ -455,7 +443,7 @@ function ExperienceCreateForm() {
 function SkillCreateForm() {
   return (
     <FormCard>
-      <form action={saveSkillGroup} className="grid gap-4">
+      <AdminActionForm action={saveSkillGroup} className="grid gap-4">
         <h3 className="text-lg font-semibold">Add skill group</h3>
         <div className="grid gap-4 lg:grid-cols-[1fr_160px]">
           <label className={labelClass}>Title<input name="title" required className={inputClass} /></label>
@@ -463,7 +451,7 @@ function SkillCreateForm() {
         </div>
         <AdminListEditor name="skills" label="Skills" />
         <div className="flex items-center justify-between"><Visibility /><SaveButton label="Add skill group" /></div>
-      </form>
+      </AdminActionForm>
     </FormCard>
   );
 }
@@ -474,7 +462,7 @@ function SimpleSections({ settings, portfolio }: { settings: SettingRow[]; portf
       <SectionShell id="flagship-admin" title="Flagship Points">
         {portfolio.flagshipPoints.map((point) => (
           <FormCard key={point.id || point.title}>
-            <form action={saveFlagshipPoint} className="grid gap-4">
+            <AdminActionForm action={saveFlagshipPoint} className="grid gap-4">
               <input type="hidden" name="id" defaultValue={point.id} />
               <div className="grid gap-4 lg:grid-cols-[1fr_160px]">
                 <label className={labelClass}>Title<input name="title" defaultValue={point.title} className={inputClass} /></label>
@@ -482,41 +470,41 @@ function SimpleSections({ settings, portfolio }: { settings: SettingRow[]; portf
               </div>
               <label className={labelClass}>Description<textarea name="description" defaultValue={point.description} className={textareaClass} /></label>
               <div className="flex items-center justify-between"><Visibility visible={point.isVisible} /><SaveButton /></div>
-            </form>
-            <form action={deleteFlagshipPoint} className="mt-3"><input type="hidden" name="id" defaultValue={point.id} /><DeleteButton /></form>
+            </AdminActionForm>
+            <AdminActionForm action={deleteFlagshipPoint} className="mt-3"><input type="hidden" name="id" defaultValue={point.id} /><DeleteButton /></AdminActionForm>
           </FormCard>
         ))}
-        <FormCard><form action={saveFlagshipPoint} className="grid gap-4"><h3 className="text-lg font-semibold">Add flagship point</h3><label className={labelClass}>Title<input name="title" className={inputClass} /></label><label className={labelClass}>Description<textarea name="description" className={textareaClass} /></label><label className={labelClass}>Order<input name="order_no" type="number" defaultValue={0} className={inputClass} /></label><div className="flex items-center justify-between"><Visibility /><SaveButton label="Add point" /></div></form></FormCard>
+        <FormCard><AdminActionForm action={saveFlagshipPoint} className="grid gap-4"><h3 className="text-lg font-semibold">Add flagship point</h3><label className={labelClass}>Title<input name="title" className={inputClass} /></label><label className={labelClass}>Description<textarea name="description" className={textareaClass} /></label><label className={labelClass}>Order<input name="order_no" type="number" defaultValue={0} className={inputClass} /></label><div className="flex items-center justify-between"><Visibility /><SaveButton label="Add point" /></div></AdminActionForm></FormCard>
       </SectionShell>
 
       <SectionShell id="additional-admin" title="Additional Projects">
         {portfolio.additionalProjects.map((item) => (
           <FormCard key={item.id || item.text}>
-            <form action={saveAdditionalProject} className="grid gap-4"><input type="hidden" name="id" defaultValue={item.id} /><label className={labelClass}>Text<textarea name="text" defaultValue={item.text} className={textareaClass} /></label><div className="flex items-center justify-between"><Visibility visible={item.isVisible} /><SaveButton /></div></form>
-            <form action={deleteAdditionalProject} className="mt-3"><input type="hidden" name="id" defaultValue={item.id} /><DeleteButton /></form>
+            <AdminActionForm action={saveAdditionalProject} className="grid gap-4"><input type="hidden" name="id" defaultValue={item.id} /><label className={labelClass}>Text<textarea name="text" defaultValue={item.text} className={textareaClass} /></label><div className="flex items-center justify-between"><Visibility visible={item.isVisible} /><SaveButton /></div></AdminActionForm>
+            <AdminActionForm action={deleteAdditionalProject} className="mt-3"><input type="hidden" name="id" defaultValue={item.id} /><DeleteButton /></AdminActionForm>
           </FormCard>
         ))}
-        <FormCard><form action={saveAdditionalProject} className="grid gap-4"><h3 className="text-lg font-semibold">Add additional project</h3><label className={labelClass}>Text<textarea name="text" className={textareaClass} /></label><div className="flex items-center justify-between"><Visibility /><SaveButton label="Add item" /></div></form></FormCard>
+        <FormCard><AdminActionForm action={saveAdditionalProject} className="grid gap-4"><h3 className="text-lg font-semibold">Add additional project</h3><label className={labelClass}>Text<textarea name="text" className={textareaClass} /></label><div className="flex items-center justify-between"><Visibility /><SaveButton label="Add item" /></div></AdminActionForm></FormCard>
       </SectionShell>
 
       <SectionShell id="contacts-admin" title="Contacts">
         {portfolio.contactLinks.map((item) => (
           <FormCard key={item.id || item.label}>
-            <form action={saveContact} className="grid gap-4"><input type="hidden" name="id" defaultValue={item.id} /><div className="grid gap-4 lg:grid-cols-3"><label className={labelClass}>Label<input name="label" defaultValue={item.label} className={inputClass} /></label><label className={labelClass}>Value<input name="value" defaultValue={item.value} className={inputClass} /></label><label className={labelClass}>Href<input name="href" defaultValue={item.href} className={inputClass} /></label></div><div className="flex items-center justify-between"><Visibility visible={item.isVisible} /><SaveButton /></div></form>
-            <form action={deleteContact} className="mt-3"><input type="hidden" name="id" defaultValue={item.id} /><DeleteButton /></form>
+            <AdminActionForm action={saveContact} className="grid gap-4"><input type="hidden" name="id" defaultValue={item.id} /><div className="grid gap-4 lg:grid-cols-3"><label className={labelClass}>Label<input name="label" defaultValue={item.label} className={inputClass} /></label><label className={labelClass}>Value<input name="value" defaultValue={item.value} className={inputClass} /></label><label className={labelClass}>Href<input name="href" defaultValue={item.href} className={inputClass} /></label></div><div className="flex items-center justify-between"><Visibility visible={item.isVisible} /><SaveButton /></div></AdminActionForm>
+            <AdminActionForm action={deleteContact} className="mt-3"><input type="hidden" name="id" defaultValue={item.id} /><DeleteButton /></AdminActionForm>
           </FormCard>
         ))}
-        <FormCard><form action={saveContact} className="grid gap-4"><h3 className="text-lg font-semibold">Add contact</h3><div className="grid gap-4 lg:grid-cols-3"><label className={labelClass}>Label<input name="label" className={inputClass} /></label><label className={labelClass}>Value<input name="value" className={inputClass} /></label><label className={labelClass}>Href<input name="href" className={inputClass} /></label></div><div className="flex items-center justify-between"><Visibility /><SaveButton label="Add contact" /></div></form></FormCard>
+        <FormCard><AdminActionForm action={saveContact} className="grid gap-4"><h3 className="text-lg font-semibold">Add contact</h3><div className="grid gap-4 lg:grid-cols-3"><label className={labelClass}>Label<input name="label" className={inputClass} /></label><label className={labelClass}>Value<input name="value" className={inputClass} /></label><label className={labelClass}>Href<input name="href" className={inputClass} /></label></div><div className="flex items-center justify-between"><Visibility /><SaveButton label="Add contact" /></div></AdminActionForm></FormCard>
       </SectionShell>
 
       <SectionShell id="settings-admin" title="Settings">
         {settings.map((item) => (
           <FormCard key={item.id}>
-            <form action={saveSetting} className="grid gap-4"><input type="hidden" name="id" defaultValue={item.id} /><div className="grid gap-4 lg:grid-cols-5"><label className={labelClass}>Type<input name="type" defaultValue={item.type} className={inputClass} /></label><label className={labelClass}>Label<input name="label" defaultValue={item.label || ""} className={inputClass} /></label><label className={labelClass}>Value<input name="value" defaultValue={item.value || ""} className={inputClass} /></label><label className={labelClass}>Href<input name="href" defaultValue={item.href || ""} className={inputClass} /></label><label className={labelClass}>Order<input name="order_no" type="number" defaultValue={item.order_no ?? 0} className={inputClass} /></label></div><div className="flex items-center justify-between"><Visibility visible={item.is_visible} /><SaveButton /></div></form>
-            <form action={deleteSetting} className="mt-3"><input type="hidden" name="id" defaultValue={item.id} /><DeleteButton /></form>
+            <AdminActionForm action={saveSetting} className="grid gap-4"><input type="hidden" name="id" defaultValue={item.id} /><div className="grid gap-4 lg:grid-cols-5"><label className={labelClass}>Type<input name="type" defaultValue={item.type} className={inputClass} /></label><label className={labelClass}>Label<input name="label" defaultValue={item.label || ""} className={inputClass} /></label><label className={labelClass}>Value<input name="value" defaultValue={item.value || ""} className={inputClass} /></label><label className={labelClass}>Href<input name="href" defaultValue={item.href || ""} className={inputClass} /></label><label className={labelClass}>Order<input name="order_no" type="number" defaultValue={item.order_no ?? 0} className={inputClass} /></label></div><div className="flex items-center justify-between"><Visibility visible={item.is_visible} /><SaveButton /></div></AdminActionForm>
+            <AdminActionForm action={deleteSetting} className="mt-3"><input type="hidden" name="id" defaultValue={item.id} /><DeleteButton /></AdminActionForm>
           </FormCard>
         ))}
-        <FormCard><form action={saveSetting} className="grid gap-4"><h3 className="text-lg font-semibold">Add nav item or hero metric</h3><div className="grid gap-4 lg:grid-cols-5"><label className={labelClass}>Type<select name="type" className={inputClass}><option value="hero_metric">hero_metric</option><option value="nav">nav</option></select></label><label className={labelClass}>Label<input name="label" className={inputClass} /></label><label className={labelClass}>Value<input name="value" className={inputClass} /></label><label className={labelClass}>Href<input name="href" className={inputClass} /></label><label className={labelClass}>Order<input name="order_no" type="number" defaultValue={0} className={inputClass} /></label></div><div className="flex items-center justify-between"><Visibility /><SaveButton label="Add setting" /></div></form></FormCard>
+        <FormCard><AdminActionForm action={saveSetting} className="grid gap-4"><h3 className="text-lg font-semibold">Add nav item or hero metric</h3><div className="grid gap-4 lg:grid-cols-5"><label className={labelClass}>Type<select name="type" className={inputClass}><option value="hero_metric">hero_metric</option><option value="nav">nav</option></select></label><label className={labelClass}>Label<input name="label" className={inputClass} /></label><label className={labelClass}>Value<input name="value" className={inputClass} /></label><label className={labelClass}>Href<input name="href" className={inputClass} /></label><label className={labelClass}>Order<input name="order_no" type="number" defaultValue={0} className={inputClass} /></label></div><div className="flex items-center justify-between"><Visibility /><SaveButton label="Add setting" /></div></AdminActionForm></FormCard>
       </SectionShell>
     </>
   );

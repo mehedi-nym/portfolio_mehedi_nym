@@ -6,6 +6,7 @@ import { FlagshipSection } from "@/components/flagship-section";
 import { Footer } from "@/components/footer";
 import { HeroSection } from "@/components/hero-section";
 import { Navbar } from "@/components/navbar";
+import { NewYearPopup } from "@/components/new-year-popup";
 import { ProjectsSection } from "@/components/projects-section";
 import { SkillsSection } from "@/components/skills-section";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -19,6 +20,7 @@ export default async function Home() {
   return (
     <ThemeProvider>
       <div className="min-h-screen bg-bg text-fg">
+        <NewYearPopup />
         <Navbar navItems={portfolio.navItems} />
         <main>
           <HeroSection heroMetrics={portfolio.heroMetrics} />

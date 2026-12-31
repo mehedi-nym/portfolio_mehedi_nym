@@ -79,6 +79,11 @@ function refreshAdmin() {
   revalidatePath("/cv");
 }
 
+function finishAdminAction(status: "saved" | "added" | "deleted" | "synced" | "cv") {
+  refreshAdmin();
+  return { status };
+}
+
 export async function loginAdmin(formData: FormData) {
   const password = text(formData, "password");
 
@@ -132,7 +137,7 @@ export async function saveCv(formData: FormData) {
     is_visible: true,
   });
 
-  refreshAdmin();
+  return finishAdminAction("cv");
 }
 
 export async function seedStaticPortfolioData() {
@@ -263,7 +268,7 @@ export async function seedStaticPortfolioData() {
     );
   }
 
-  refreshAdmin();
+  return finishAdminAction("synced");
 }
 
 export async function saveProject(formData: FormData) {
@@ -312,7 +317,7 @@ export async function saveProject(formData: FormData) {
     "project_id"
   );
 
-  refreshAdmin();
+  return finishAdminAction(id ? "saved" : "added");
 }
 
 export async function deleteProject(formData: FormData) {
@@ -324,7 +329,7 @@ export async function deleteProject(formData: FormData) {
     adminDeleteWhere("project_highlights", "project_id", id),
   ]);
   await adminDelete("projects", id);
-  refreshAdmin();
+  return finishAdminAction("deleted");
 }
 
 export async function saveExperience(formData: FormData) {
@@ -344,7 +349,7 @@ export async function saveExperience(formData: FormData) {
 
   await adminDeleteWhere("experience_bullets", "experience_id", experienceId);
   await Promise.all(lines(formData, "bullets").map((textValue) => adminInsert("experience_bullets", { experience_id: experienceId, text: textValue })));
-  refreshAdmin();
+  return finishAdminAction(id ? "saved" : "added");
 }
 
 export async function deleteExperience(formData: FormData) {
@@ -352,7 +357,7 @@ export async function deleteExperience(formData: FormData) {
   const id = text(formData, "id");
   await adminDeleteWhere("experience_bullets", "experience_id", id);
   await adminDelete("experiences", id);
-  refreshAdmin();
+  return finishAdminAction("deleted");
 }
 
 export async function saveSkillGroup(formData: FormData) {
@@ -369,7 +374,7 @@ export async function saveSkillGroup(formData: FormData) {
 
   await adminDeleteWhere("skills", "group_id", groupId);
   await Promise.all(lines(formData, "skills").map((name) => adminInsert("skills", { group_id: groupId, name })));
-  refreshAdmin();
+  return finishAdminAction(id ? "saved" : "added");
 }
 
 export async function deleteSkillGroup(formData: FormData) {
@@ -377,7 +382,7 @@ export async function deleteSkillGroup(formData: FormData) {
   const id = text(formData, "id");
   await adminDeleteWhere("skills", "group_id", id);
   await adminDelete("skill_groups", id);
-  refreshAdmin();
+  return finishAdminAction("deleted");
 }
 
 export async function saveFlagshipPoint(formData: FormData) {
@@ -391,13 +396,13 @@ export async function saveFlagshipPoint(formData: FormData) {
   };
 
   id ? await adminUpdate<typeof payload>("flagship_points", id, payload) : await adminInsert<typeof payload>("flagship_points", payload);
-  refreshAdmin();
+  return finishAdminAction(id ? "saved" : "added");
 }
 
 export async function deleteFlagshipPoint(formData: FormData) {
   await assertAdmin();
   await adminDelete("flagship_points", text(formData, "id"));
-  refreshAdmin();
+  return finishAdminAction("deleted");
 }
 
 export async function saveAdditionalProject(formData: FormData) {
@@ -409,13 +414,13 @@ export async function saveAdditionalProject(formData: FormData) {
   };
 
   id ? await adminUpdate<typeof payload>("additional_projects", id, payload) : await adminInsert<typeof payload>("additional_projects", payload);
-  refreshAdmin();
+  return finishAdminAction(id ? "saved" : "added");
 }
 
 export async function deleteAdditionalProject(formData: FormData) {
   await assertAdmin();
   await adminDelete("additional_projects", text(formData, "id"));
-  refreshAdmin();
+  return finishAdminAction("deleted");
 }
 
 export async function saveContact(formData: FormData) {
@@ -429,13 +434,13 @@ export async function saveContact(formData: FormData) {
   };
 
   id ? await adminUpdate<typeof payload>("contacts", id, payload) : await adminInsert<typeof payload>("contacts", payload);
-  refreshAdmin();
+  return finishAdminAction(id ? "saved" : "added");
 }
 
 export async function deleteContact(formData: FormData) {
   await assertAdmin();
   await adminDelete("contacts", text(formData, "id"));
-  refreshAdmin();
+  return finishAdminAction("deleted");
 }
 
 export async function saveSetting(formData: FormData) {
@@ -451,11 +456,11 @@ export async function saveSetting(formData: FormData) {
   };
 
   id ? await adminUpdate<typeof payload>("settings", id, payload) : await adminInsert<typeof payload>("settings", payload);
-  refreshAdmin();
+  return finishAdminAction(id ? "saved" : "added");
 }
 
 export async function deleteSetting(formData: FormData) {
   await assertAdmin();
   await adminDelete("settings", text(formData, "id"));
-  refreshAdmin();
+  return finishAdminAction("deleted");
 }
